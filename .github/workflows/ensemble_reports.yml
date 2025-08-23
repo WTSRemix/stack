@@ -1,37 +1,109 @@
 name: ensemble_reports
+
 on:
-  schedule:
-    - cron: "19 9 * * *"   # daily 09:19 UTC (change as desired)
   workflow_dispatch:
+  schedule:
+    - cron: "23 10 * * *"  # daily UTC; adjust as needed
 
 permissions:
   contents: write
   pull-requests: write
+  actions: read
+
+env:
+  # Safe defaults (secrets can override below)
+  PLANNER_MODEL: gpt-4.1
+  RESEARCHER_MODEL: gpt-4.1
+  VALIDATOR_MODEL: gpt-4.1-mini
+  REDTEAM_MODEL: gpt-4.1
+  JUDGE_MODEL: gpt-4.1
 
 jobs:
-  build-report:
+  report:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.x'
+          python-version: '3.11'
 
       - name: Install deps
-        run: pip install --upgrade requests pyyaml
+        run: |
+          python -m pip install --upgrade pip
+          pip install openai==1.40.6 httpx==0.27.2 tenacity pydantic==2.* markdown-it-py python-dateutil pyyaml jsonschema
 
-      - name: Generate ensemble report (planner→research→verify→redteam→judge)
+      - name: Override model env from secrets (optional)
+        # keep defaults unless a secret is actually present
+        run: |
+          if [ -n "${{ secrets.PLANNER_MODEL }}" ]; then echo "PLANNER_MODEL=${{ secrets.PLANNER_MODEL }}" >> $GITHUB_ENV; fi
+          if [ -n "${{ secrets.RESEARCHER_MODEL }}" ]; then echo "RESEARCHER_MODEL=${{ secrets.RESEARCHER_MODEL }}" >> $GITHUB_ENV; fi
+          if [ -n "${{ secrets.VALIDATOR_MODEL }}" ]; then echo "VALIDATOR_MODEL=${{ secrets.VALIDATOR_MODEL }}" >> $GITHUB_ENV; fi
+          if [ -n "${{ secrets.REDTEAM_MODEL }}" ]; then echo "REDTEAM_MODEL=${{ secrets.REDTEAM_MODEL }}" >> $GITHUB_ENV; fi
+          if [ -n "${{ secrets.JUDGE_MODEL }}" ]; then echo "JUDGE_MODEL=${{ secrets.JUDGE_MODEL }}" >> $GITHUB_ENV; fi
+
+      - name: Show effective model config
+        run: |
+          echo "Effective models:"
+          echo "  PLANNER_MODEL=$PLANNER_MODEL"
+          echo "  RESEARCHER_MODEL=$RESEARCHER_MODEL"
+          echo "  VALIDATOR_MODEL=$VALIDATOR_MODEL"
+          echo "  REDTEAM_MODEL=$REDTEAM_MODEL"
+          echo "  JUDGE_MODEL=$JUDGE_MODEL"
+
+      - name: Preflight OpenAI connectivity
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_BASE_URL: ${{ secrets.OPENAI_BASE_URL }}  # optional
-        run: python tools/ensemble_report.py
+        run: |
+          python - <<'PY'
+          import os, sys
+          from openai import OpenAI
+          key=os.getenv("OPENAI_API_KEY")
+          if not key:
+            print("ERROR: OPENAI_API_KEY missing"); sys.exit(2)
+          client=OpenAI(api_key=key)
+          model=os.getenv("PLANNER_MODEL","gpt-4.1")
+          try:
+            r=client.chat.completions.create(model=model, messages=[{"role":"user","content":"ping"}], max_tokens=5)
+            print("preflight ok; model:", model, "request_id:", getattr(r, "id", None))
+          except Exception as e:
+            print("ERROR during preflight:", e)
+            sys.exit(2)
+          PY
 
-      - name: Create Pull Request
-        uses: peter-evans/create-pull-request@v6
+      - name: Run ensemble pipeline
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          set -e
+          mkdir -p reports/daily reports/snapshots reports/_logs
+          python tools/ensemble_report.py --sources config/sources.yaml --out-dir reports
+
+      - name: Open PR with artifacts (idempotent)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          git config user.email "ops@powerstack.local"
+          git config user.name "PowerStack Bot"
+          git checkout -B bot/ensemble-report
+          git add reports || true
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Automated ensemble report"
+            git push -f origin bot/ensemble-report
+            PR_URL="https://api.github.com/repos/${{ github.repository }}/pulls"
+            BODY='{"title":"Automated ensemble report","head":"bot/ensemble-report","base":"main","body":"Daily ensemble: planner → researcher → validator → red-team → judge"}'
+            curl -s -o /dev/stderr -w "%{http_code}" -H "Authorization: token $GH_TOKEN" -H "Accept: application/vnd.github+json" "$PR_URL" -d "$BODY" || true
+
+      - name: Upload debug bundle (always)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
         with:
-          branch: bot/ensemble-report
-          title: "Automated ensemble report"
-          body: "Multi-model report with validations, red-team critique, and judge score."
-          commit-message: "chore(reports): ensemble auto-report"
-          delete-branch: true
+          name: ensemble-debug
+          path: |
+            reports/**
+            .github/workflows/ensemble_reports.yml
+          if-no-files-found: warn
