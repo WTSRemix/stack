@@ -1,3 +1,8 @@
+# --- AUTO_PATCH: default OpenAI base when OPENAI_BASE_URL is unset ---
+import os as _psok_os
+if not _psok_os.getenv('OPENAI_BASE_URL'):
+    _psok_os.environ['OPENAI_BASE_URL'] = 'https://api.openai.com/v1'
+# ---------------------------------------------------------------------
 #!/usr/bin/env python3
 import os, sys, json, time, pathlib, datetime, re
 import requests, yaml
