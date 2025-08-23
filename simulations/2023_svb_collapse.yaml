@@ -1,0 +1,12 @@
+name: 2023_svb_collapse
+date: 2023-03-09
+injects:
+  - t: "2023-03-09T16:00:00Z"
+    id: SVB_RUN
+    type: liquidity_run
+    impact_hint: "$42B in 36h; social acceleration"
+scoring:
+  time_to_liquidity_plan_h: {target: 2, weight: 0.3}
+  counterparty_comms_h: {target: 4, weight: 0.2}
+  board_notification_h: {target: 6, weight: 0.2}
+  manual_settlement_ready: {target: true, weight: 0.3}

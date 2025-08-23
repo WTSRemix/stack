@@ -1,0 +1,8 @@
+Power Stack Operational Kit
+Version: 1.1
+Release date: 2025-08-23
+Changes:
+- Added translations/ industry packs
+- Added simulations/ with scorer
+- Added interop/ schema, API, reference impl
+- Added accelerators/ and docs/ for deployment & comms

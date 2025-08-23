@@ -1,0 +1,5 @@
+metric,baseline,current,delta,unit,value_per_unit,annualized_savings
+incident_response_time,8,4,-4,hours,50000,200000
+false_positive_rate,0.3,0.21,-0.09,fraction,100000,9000
+cascades_prevented,0,1,1,events,5000000,5000000
+regulatory_fines_avoided,0,1,1,events,2000000,2000000

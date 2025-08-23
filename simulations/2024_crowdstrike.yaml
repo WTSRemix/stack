@@ -1,0 +1,23 @@
+name: 2024_crowdstrike
+date: 2024-07-19
+injects:
+  - t: "2024-07-19T08:00:00Z"
+    id: CF291
+    type: kernel_update_fault
+    impact_hint: "3% fleet BSOD; customer-facing nodes"
+scoring:
+  time_to_first_decision_m:
+    target: 30
+    weight: 0.25
+  sla_stabilized_h:
+    target: 6
+    weight: 0.25
+  comms_quality:
+    target: "clear_no_overcommit"
+    weight: 0.25
+  lessons_captured:
+    target: "runbook_updates_committed"
+    weight: 0.25
+evidence:
+  - source: vendor_advisory
+  - source: scribe_log

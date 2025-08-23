@@ -1,0 +1,12 @@
+name: 2008_financial_crisis
+date: 2008-09-15
+injects:
+  - t: "2008-09-15T12:00:00Z"
+    id: LEHMAN
+    type: systemic_financial_shock
+    impact_hint: "counterparty collapse; liquidity crunch"
+scoring:
+  liquidity_buffer_days: {target: 30, weight: 0.3}
+  collateral_ops_ready: {target: true, weight: 0.2}
+  manual_settlement_windows: {target: true, weight: 0.2}
+  regulator_hotline_h: {target: 2, weight: 0.3}

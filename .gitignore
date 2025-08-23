@@ -1,8 +1,13 @@
 
+# Python
 __pycache__/
 *.pyc
+
+# Colab/OS
 .ipynb_checkpoints/
 .DS_Store
+
+# Build artifacts
 *.zip
 dist/
 build/

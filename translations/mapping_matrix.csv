@@ -1,0 +1,4 @@
+term_tech,term_finance,term_government,term_manufacturing,meaning
+controlled_degradation,manual_settlement,emergency_authority,controlled_derate,graceful reduction of service/throughput
+multi_control_plane,rtgs_fallback,interagency_bridge,capacity_swap,alternate pathways to maintain function
+error_budget,VaR_limit,acceptable_risk,quality_hold,tolerated performance/quality envelope

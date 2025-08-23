@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CascadeEvent",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "plane",
+    "severity",
+    "start_time"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "subsea_fault",
+        "kernel_update_fault",
+        "export_control",
+        "liquidity_run",
+        "gnss_failure",
+        "other"
+      ]
+    },
+    "plane": {
+      "type": "string",
+      "enum": [
+        "infrastructure",
+        "operator",
+        "force",
+        "shadow"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "yellow",
+        "red",
+        "black_swan"
+      ]
+    },
+    "start_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "string"
+        ]
+      }
+    },
+    "detections": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "impacts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "string"
+        ]
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      }
+    }
+  }
+}

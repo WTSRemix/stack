@@ -1,0 +1,53 @@
+openapi: 3.0.3
+info:
+  title: Power Stack Interop API
+  version: 1.0.0
+paths:
+  /events:
+    post:
+      summary: Submit a cascade event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CascadeEvent'
+      responses:
+        '202':
+          description: Accepted
+    get:
+      summary: List recent events
+      responses: { '200': { description: OK } }
+  /events/{id}:
+    get:
+      summary: Get event by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses: { '200': { description: OK } }
+  /mutual-aid/invoke:
+    post:
+      summary: Request mutual-aid resources
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                event_id: { type: string }
+                resources: { type: array, items: { type: string } }
+      responses: { '202': { description: Accepted } }
+components:
+  schemas:
+    CascadeEvent:
+      type: object
+      required: [id,type,plane,severity,start_time]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        plane: { type: string }
+        severity: { type: string }
+        start_time: { type: string, format: date-time }

@@ -1,0 +1,12 @@
+name: 2011_fukushima_thai_floods
+date: 2011-03-11
+injects:
+  - t: "2011-03-11T05:46:00Z"
+    id: EARTHQUAKE_TSUNAMI
+    type: multi-region_supply_shock
+    impact_hint: "fabs & HDD supply; months-long disruptions"
+scoring:
+  alt_supply_lois_h: {target: 24, weight: 0.3}
+  design_downgrade_plan_h: {target: 48, weight: 0.3}
+  reserve_draw_plan_h: {target: 24, weight: 0.2}
+  board_market_guidance_h: {target: 72, weight: 0.2}

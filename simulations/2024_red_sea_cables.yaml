@@ -1,0 +1,12 @@
+name: 2024_red_sea_cables
+date: 2024-02-24
+injects:
+  - t: "2024-02-24T10:00:00Z"
+    id: REDSEA_CUT
+    type: subsea_fault
+    impact_hint: "EU–Asia traffic loss up to 70%"
+scoring:
+  reroute_start_m: {target: 15, weight: 0.3}
+  reroute_complete_h: {target: 2, weight: 0.3}
+  capacity_ration_policy_h: {target: 6, weight: 0.2}
+  customer_update_h: {target: 1, weight: 0.2}
