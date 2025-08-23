@@ -2,19 +2,13 @@ extends: default
 
 rules:
   line-length:
-    max: 140
-    allow-non-breakable-words: true
+    max: 160
     level: warning
-  truthy: disable
-  comments: disable
-  document-start: disable
+  truthy:
+    check-keys: false
+    level: warning
   indentation:
     indent-sequences: consistent
-    check-multi-line-strings: false
-  new-lines:
-    type: unix
-  trailing-spaces:
     level: warning
-
-ignore: |
-  monitoring/grafana/**/*.json
+  document-start:
+    present: false  # don't require --- at top

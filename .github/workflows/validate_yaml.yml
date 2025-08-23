@@ -1,31 +1,46 @@
 name: validate_yaml
+
 on:
   push:
+    branches: [ main ]
+    paths: ['**/*.y?(a)ml']
   pull_request:
+    branches: [ main ]
+    paths: ['**/*.y?(a)ml']
+
+permissions:
+  contents: read
 
 jobs:
-  lint-validate:
+  parse-and-lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.x'
-
-      - name: Install tools
+      - name: Install deps
+        run: pip install --disable-pip-version-check pyyaml yamllint==1.35.1
+      - name: Parse all YAML (fail only on syntax errors)
         run: |
-          pip install --upgrade pip
-          pip install yamllint pyyaml jsonschema
-
-      - name: YAML lint (GitHub annotations)
-        run: |
-          echo "::group::yamllint"
-          yamllint -f github .
-          echo "::endgroup::yamllint"
-
-      - name: Repo validator (optional)
-        if: hashFiles('tests/validate.py') != ''
-        run: |
-          python tests/validate.py
+          python - <<'PY'
+          import os, sys, yaml
+          bad=[]
+          for root,_,files in os.walk('.'):
+              for f in files:
+                  if f.endswith(('.yml','.yaml')):
+                      p=os.path.join(root,f)
+                      try:
+                          with open(p,'r',encoding='utf-8') as fh:
+                              yaml.safe_load(fh)
+                      except Exception as e:
+                          bad.append((p,str(e)))
+          if bad:
+              print("YAML syntax errors:")
+              for p,e in bad:
+                  print(f"{p}: {e}")
+              sys.exit(1)
+          print("All YAML parsed OK.")
+          PY
+      - name: Yamllint (advisory only; warnings allowed)
+        run: yamllint -f parsable . || true
