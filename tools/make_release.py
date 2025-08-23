@@ -44,12 +44,10 @@ def main():
     code, body = gh("POST", f"https://api.github.com/repos/{OWNER}/{NAME}/releases",
                     {"tag_name": TAG, "name": f"Power Stack Operational Kit {TAG}", "draft": False, "prerelease": False})
     if code not in (201,):
-        # load existing
         code, body = gh("GET", f"https://api.github.com/repos/{OWNER}/{NAME}/releases/tags/{TAG}")
         if code != 200: print("Release error:", code, body[:200]); sys.exit(1)
     rel = json.loads(body.decode())
     upload = rel["upload_url"].split("{")[0]
-    # delete same-named asset if exists
     a_code,a_raw = gh("GET", rel["assets_url"])
     if a_code==200:
         for a in json.loads(a_raw.decode()):
@@ -59,4 +57,5 @@ def main():
     up_code, up_raw = gh("POST", f"{upload}?name={OUT.name}", data=blob,
                          headers={"Content-Type":"application/zip"}, raw=True)
     print("Upload:", up_code)
+
 if __name__=="__main__": main()
