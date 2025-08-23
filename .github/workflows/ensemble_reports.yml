@@ -3,108 +3,78 @@ name: ensemble_reports
 on:
   workflow_dispatch:
   schedule:
-    - cron: "23 10 * * *"  # daily UTC; adjust as needed
+    - cron: "0 9 * * *"   # 09:00 UTC daily
 
 permissions:
   contents: write
   pull-requests: write
-  actions: read
-
-env:
-  # Safe defaults (secrets can override below)
-  PLANNER_MODEL: gpt-4.1
-  RESEARCHER_MODEL: gpt-4.1
-  VALIDATOR_MODEL: gpt-4.1-mini
-  REDTEAM_MODEL: gpt-4.1
-  JUDGE_MODEL: gpt-4.1
 
 jobs:
-  report:
+  run:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    env:
+      PLANNER_MODEL:  gpt-4.1
+      RESEARCHER_MODEL: gpt-4.1
+      VALIDATOR_MODEL: gpt-4.1-mini
+      REDTEAM_MODEL:  gpt-4.1
+      JUDGE_MODEL:    gpt-4.1
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - name: Install Python deps (requests, PyYAML)
-        run: pip install --upgrade pip requests PyYAML
+          python-version: "3.11"
 
-      - name: Install deps
-        run: |
-          python -m pip install --upgrade pip
-          pip install openai==1.40.6 httpx==0.27.2 tenacity pydantic==2.* markdown-it-py python-dateutil pyyaml jsonschema
+      - name: Install deps (openai + yaml)
+        run: python -m pip install --upgrade pip openai PyYAML
 
-      - name: Override model env from secrets (optional)
-        # keep defaults unless a secret is actually present
-        run: |
-          if [ -n "${{ secrets.PLANNER_MODEL }}" ]; then echo "PLANNER_MODEL=${{ secrets.PLANNER_MODEL }}" >> $GITHUB_ENV; fi
-          if [ -n "${{ secrets.RESEARCHER_MODEL }}" ]; then echo "RESEARCHER_MODEL=${{ secrets.RESEARCHER_MODEL }}" >> $GITHUB_ENV; fi
-          if [ -n "${{ secrets.VALIDATOR_MODEL }}" ]; then echo "VALIDATOR_MODEL=${{ secrets.VALIDATOR_MODEL }}" >> $GITHUB_ENV; fi
-          if [ -n "${{ secrets.REDTEAM_MODEL }}" ]; then echo "REDTEAM_MODEL=${{ secrets.REDTEAM_MODEL }}" >> $GITHUB_ENV; fi
-          if [ -n "${{ secrets.JUDGE_MODEL }}" ]; then echo "JUDGE_MODEL=${{ secrets.JUDGE_MODEL }}" >> $GITHUB_ENV; fi
-
-      - name: Show effective model config
-        run: |
-          echo "Effective models:"
-          echo "  PLANNER_MODEL=$PLANNER_MODEL"
-          echo "  RESEARCHER_MODEL=$RESEARCHER_MODEL"
-          echo "  VALIDATOR_MODEL=$VALIDATOR_MODEL"
-          echo "  REDTEAM_MODEL=$REDTEAM_MODEL"
-          echo "  JUDGE_MODEL=$JUDGE_MODEL"
-
-      - name: Preflight OpenAI connectivity
+      - name: Preflight (key+model)
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PLANNER_MODEL:  ${{ env.PLANNER_MODEL }}
         run: |
           python - <<'PY'
           import os, sys
           from openai import OpenAI
           key=os.getenv("OPENAI_API_KEY")
           if not key:
-            print("ERROR: OPENAI_API_KEY missing"); sys.exit(2)
-          client=OpenAI(api_key=key)
+              print("OPENAI_API_KEY missing in repo secrets"); sys.exit(2)
           model=os.getenv("PLANNER_MODEL","gpt-4.1")
+          c=OpenAI(api_key=key)
           try:
-            r=client.chat.completions.create(model=model, messages=[{"role":"user","content":"ping"}], max_tokens=5)
-            print("preflight ok; model:", model, "request_id:", getattr(r, "id", None))
+              r=c.chat.completions.create(model=model, messages=[{"role":"user","content":"ping"}], max_tokens=5)
+              print("preflight ok:", getattr(r, "id", None))
           except Exception as e:
-            print("ERROR during preflight:", e)
-            sys.exit(2)
+              print("preflight failed:", e); sys.exit(2)
           PY
 
-      - name: Install deps for ensemble
-        run: |
-          python -m pip install --upgrade pip requests PyYAML
-      - name: Run ensemble pipeline
+      - name: Run ensemble reporter
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           set -e
-          mkdir -p reports/daily reports/snapshots reports/_logs
+          mkdir -p reports/daily reports/_logs
           python tools/ensemble_report.py --sources config/sources.yaml --out-dir reports
 
-      - name: Open PR with artifacts (idempotent)
+      - name: Commit & open PR
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          git config user.email "ops@powerstack.local"
-          git config user.name "PowerStack Bot"
-          git checkout -B bot/ensemble-report
-          git add reports || true
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-          else
-            git commit -m "Automated ensemble report"
-            git push -f origin bot/ensemble-report
-            PR_URL="https://api.github.com/repos/${{ github.repository }}/pulls"
-            BODY='{"title":"Automated ensemble report","head":"bot/ensemble-report","base":"main","body":"Daily ensemble: planner → researcher → validator → red-team → judge"}'
-            curl -s -o /dev/stderr -w "%{http_code}" -H "Authorization: token $GH_TOKEN" -H "Accept: application/vnd.github+json" "$PR_URL" -d "$BODY" || true
+          BR="auto/ensemble-${{ github.run_id }}"
+          git config user.email "ops@example.com"
+          git config user.name "PowerStack Ops"
+          git checkout -b "$BR"
+          git add reports/daily reports/_logs || true
+          git commit -m "chore(reports): daily ensemble brief (${{ github.run_id }})" || echo "no changes"
+          git push -u origin "$BR" || true
 
-      - name: Upload debug bundle (always)
-        if: ${{ always() }}
+          jq -n             --arg head "$BR"             --arg base "main"             --arg title "Daily Ensemble Brief – ${{ github.run_id }}"             --arg body "Automated brief + trace logs."             '{"title":$title,"head":$head,"base":$base,"body":$body}' > /tmp/pr.json
+
+          curl -sS -H "Authorization: Bearer $GITHUB_TOKEN"                -H "Accept: application/vnd.github+json"                -d @/tmp/pr.json                "https://api.github.com/repos/${{ github.repository }}/pulls" || true
+
+      - name: Upload artifacts (always)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ensemble-debug
