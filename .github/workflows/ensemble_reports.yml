@@ -82,3 +82,6 @@ jobs:
             reports/**
             .github/workflows/ensemble_reports.yml
           if-no-files-found: warn
+
+    - name: Exec Brief
+      run: python tools/exec_brief.py
