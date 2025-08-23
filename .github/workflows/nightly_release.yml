@@ -1,0 +1,27 @@
+name: nightly-rolling-release
+on:
+  schedule:
+    - cron: '17 3 * * *'  # daily at 03:17 UTC
+  workflow_dispatch: {}
+
+jobs:
+  zip-and-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ZIP
+        run: |
+          zip -r power-stack-operational_kit_release.zip . -x '.git/*'
+          echo "SHA256=$(sha256sum power-stack-operational_kit_release.zip | cut -d' ' -f1)" >> $GITHUB_ENV
+      - name: Create/Update rolling release v1-latest
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1-latest
+          name: Power Stack Operational Kit (rolling)
+          prerelease: false
+          draft: false
+          files: power-stack-operational_kit_release.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
