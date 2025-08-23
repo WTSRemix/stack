@@ -1,0 +1,22 @@
+iterations:
+  max_loops: 2               # planner→research→verify→revise cycles
+budget:
+  max_requests: 16           # hard cap on total OpenAI calls per run
+  max_tokens_est: 200000     # very rough guard (chars/4 heuristic)
+models:
+  planner: gpt-5-2025-08-07
+  researcher: o3-deep-research-2025-06-26
+  critic: o3-deep-research-2025-06-26
+  judge: gpt-5-2025-08-07
+output:
+  daily_dir: reports/daily
+  snapshot_dir: reports/snapshots
+  logs_dir: reports/_logs
+validation:
+  require_sections:
+    - "Executive Summary"
+    - "Key Signals"
+    - "Validations & Citations"
+    - "Implications"
+  numeric_tolerances:
+    default_pct: 5.0         # allowed mismatch source vs claim

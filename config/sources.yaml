@@ -1,0 +1,8 @@
+# Extend with your own JSON/CSV/REST endpoints; collector is lenient on errors.
+endpoints:
+  - name: repo_meta
+    url: https://api.github.com/repos/WTSRemix/stack
+  - name: cloudflare_radar_transit
+    url: https://radar.cloudflare.com/api/net/traffic/transit/summary
+  - name: submarine_cables
+    url: https://raw.githubusercontent.com/telegeography/www.submarinecablemap.com/master/public/api/v3/cable/cable.json
