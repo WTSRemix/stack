@@ -1,0 +1,22 @@
+name: simulate_on_pr
+on:
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Install deps
+        run: pip install --upgrade pip pyyaml jsonschema
+      - name: Run simulation scorer (best-effort)
+        run: |
+          if [ -f simulations/simulation_scorer.py ]; then
+            python simulations/simulation_scorer.py simulations/2024_crowdstrike.yaml examples/crowdstrike_2024_actual_log.csv || true
+          else
+            echo "scorer not present; skipping"
+          fi
