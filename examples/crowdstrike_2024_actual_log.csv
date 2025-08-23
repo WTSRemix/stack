@@ -1,0 +1,5 @@
+t,actor,action,detail,impact,evidence
+2024-07-19T08:03:00Z,Ops IC,Declare Incident,Agent fault suspected,NA,vendor-advisory-#1
+2024-07-19T08:12:00Z,Ops IC,Failover,Removed agent from critical nodes,stability +,ticket-123
+2024-07-19T08:25:00Z,Comms,Exec Update,Scope & next steps sent,NA,mail-456
+2024-07-19T09:10:00Z,Ops,Rollback,Agent disabled fleet-wide,crash rate -90%,hash-abc

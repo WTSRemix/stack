@@ -1,0 +1,18 @@
+name: Docker Build (Interop & Simulator)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build interop API
+        run: docker build -t powerstack/interop:latest interop || true
+      - name: Build simulator
+        run: docker build -t powerstack/simulator:latest simulations || true

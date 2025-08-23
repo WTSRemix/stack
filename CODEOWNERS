@@ -1,0 +1,7 @@
+* @ops-leads @risk-leads
+/runbook/ @ops-leads
+/workflows/ @sre-leads
+/simulations/ @resilience-lab
+/interop/ @net-arch
+/templates/ @legal-team
+/translations/ @program-management

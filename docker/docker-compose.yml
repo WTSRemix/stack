@@ -1,0 +1,28 @@
+version: '3.8'
+services:
+  grafana:
+    image: grafana/grafana:latest
+    ports: ["3000:3000"]
+    volumes:
+      - ./workflows/dashboard_spec.yaml:/etc/grafana/provisioning/dashboards/dashboard_spec.yaml
+    environment:
+      - GF_FEATURE_TOGGLES_ENABLE=publicDashboards
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports: ["9090:9090"]
+    volumes:
+      - ./workflows/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  api:
+    build: ../interop
+    ports: ["8080:8080"]
+    environment:
+      - PAGERDUTY_KEY=${PD_KEY}
+      - ZOOM_JWT=${ZOOM_JWT}
+
+  simulator:
+    build: ../simulations
+    volumes:
+      - ../simulations:/app/scenarios
+      - ../examples:/app/examples
