@@ -1,5 +1,4 @@
-name: Validate YAML & JSON
-
+name: validate_yaml
 on:
   push:
   pull_request:
@@ -9,48 +8,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - name: Install deps
+          python-version: '3.x'
+
+      - name: Install tools
         run: |
-          python -m pip install --upgrade pip
-          pip install pyyaml jsonschema
-      - name: Validate YAML
+          pip install --upgrade pip
+          pip install yamllint pyyaml jsonschema
+
+      - name: YAML lint (GitHub annotations)
         run: |
-          python - <<'PY'
-          import os, yaml, sys
-          ok=True
-          for base in ['workflows','simulations','interop','docker']:
-            if not os.path.isdir(base): 
-              continue
-            for dp,_,fns in os.walk(base):
-              for fn in fns:
-                if fn.endswith(('.yml','.yaml')):
-                  path=os.path.join(dp,fn)
-                  try:
-                    with open(path,'r',encoding='utf-8') as f:
-                      yaml.safe_load(f)
-                  except Exception as e:
-                    print("YAML ERROR:",path,e); ok=False
-          sys.exit(0 if ok else 1)
-          PY
-      - name: Validate CascadeEvent JSON samples
+          echo "::group::yamllint"
+          yamllint -f github .
+          echo "::endgroup::yamllint"
+
+      - name: Repo validator (optional)
+        if: hashFiles('tests/validate.py') != ''
         run: |
-          python - <<'PY'
-          import os, json, jsonschema, glob
-          schema_path='interop/cascade_event_schema.json'
-          if os.path.exists(schema_path):
-            schema=json.load(open(schema_path))
-            for p in glob.glob('examples/*.json'):
-              try:
-                data=json.load(open(p))
-                if isinstance(data, dict):
-                  jsonschema.validate(data, schema)
-                elif isinstance(data, list):
-                  for x in data: jsonschema.validate(x, schema)
-                print("OK",p)
-              except Exception as e:
-                print("JSON SCHEMA ERROR:",p,e); raise
-          PY
+          python tests/validate.py
