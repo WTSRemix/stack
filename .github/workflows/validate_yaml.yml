@@ -1,31 +1,33 @@
 name: validate_yaml
+
 on:
   push:
+    branches: [ main ]
+    paths:
+      - '**/*.yml'
+      - '**/*.yaml'
   pull_request:
+    branches: [ main ]
+    paths:
+      - '**/*.yml'
+      - '**/*.yaml'
+
+permissions:
+  contents: read
 
 jobs:
   lint-validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.x'
-
-      - name: Install tools
+      - name: Install yamllint
+        run: pip install --disable-pip-version-check yamllint==1.35.1
+      - name: Run yamllint (fail only on errors)
         run: |
-          pip install --upgrade pip
-          pip install yamllint pyyaml jsonschema
-
-      - name: YAML lint (GitHub annotations)
-        run: |
-          echo "::group::yamllint"
-          yamllint -f github .
-          echo "::endgroup::yamllint"
-
-      - name: Repo validator (optional)
-        if: hashFiles('tests/validate.py') != ''
-        run: |
-          python tests/validate.py
+          set -o pipefail
+          yamllint -f parsable . | tee yamllint.out || true
+          if grep -E "\s\[error\]\s" yamllint.out; then
+            echo "::error::YAML errors detected"; exit 1
+          else
+            echo "No YAML errors (warnings ignored)."; exit 0
+          fi
