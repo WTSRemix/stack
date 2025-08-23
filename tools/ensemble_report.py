@@ -1,3 +1,32 @@
+
+import os, datetime, json, sys, traceback
+from openai import OpenAI
+
+OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL") or None  # default: api.openai.com
+OPENAI_API_KEY  = os.getenv("OPENAI_API_KEY") or ""
+if not OPENAI_API_KEY:
+    print("ERROR: OPENAI_API_KEY not set", file=sys.stderr)
+
+_client = OpenAI(api_key=OPENAI_API_KEY, base_url=OPENAI_BASE_URL)
+
+def call_model(model, system, user, temp=0.2, max_tok=800):
+    """Wrapper around OpenAI Chat Completions via SDK."""
+    try:
+        messages = []
+        if system:
+            messages.append({"role": "system", "content": system})
+        messages.append({"role": "user", "content": user})
+        resp = _client.chat.completions.create(
+            model=model,
+            messages=messages,
+            temperature=float(temp) if temp is not None else 0.2,
+            max_tokens=int(max_tok) if max_tok else 800,
+        )
+        return resp.choices[0].message.content or ""
+    except Exception as e:
+        print("CALL_MODEL_ERROR", type(e).__name__, str(e), file=sys.stderr)
+        traceback.print_exc()
+        raise
 # --- AUTO_PATCH: default OpenAI base when OPENAI_BASE_URL is unset ---
 import os as _psok_os
 if not _psok_os.getenv('OPENAI_BASE_URL'):
@@ -5,7 +34,6 @@ if not _psok_os.getenv('OPENAI_BASE_URL'):
 # ---------------------------------------------------------------------
 #!/usr/bin/env python3
 import os, sys, json, time, pathlib, datetime, re
-import requests, yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONF = yaml.safe_load((ROOT / "config/ensemble.yaml").read_text())
@@ -57,63 +85,6 @@ def fetch_sources(endpoints):
             except: out[name] = {"_text": r.text[:200000]}
         except Exception as ex:
             out[name] = {"_error": str(ex)}
-    return out
-
-def responses_api(payload):
-    guard(len(json.dumps(payload)))
-    headers={"Authorization":f"Bearer {API_KEY}", "Content-Type":"application/json"}
-    url=f"{BASE_URL.rstrip('/')}/responses"
-    r = requests.post(url, headers=headers, json=payload, timeout=120)
-    stats["calls"] += 1
-    if r.status_code >= 400:
-        # fallback to chat.completions
-        url2=f"{BASE_URL.rstrip('/')}/chat/completions"
-        body={"model":payload["model"],"messages":[],"temperature":payload.get("temperature",0.2),
-              "max_tokens":payload.get("max_output_tokens",2000)}
-        # flatten "input" into messages
-        msgs=[]
-        for block in payload.get("input", []):
-            role = block.get("role","user")
-            content = block.get("content")
-            if isinstance(content, list):
-                text_parts=[]
-                for c in content:
-                    if isinstance(c, dict) and c.get("text"):
-                        text_parts.append(c["text"])
-                content = "\n\n".join(text_parts)
-            elif isinstance(content, dict):
-                content = content.get("text","")
-            body["messages"].append({"role":role, "content":content})
-        r = requests.post(url2, headers=headers, json=body, timeout=120)
-        r.raise_for_status()
-        data=r.json()
-        out = data.get("choices",[{}])[0].get("message",{}).get("content","").strip()
-        stats["chars_out"] += len(out)
-        return out
-    data = r.json()
-    out = data.get("output_text") or ""
-    if not out:
-        # search array form
-        if isinstance(data.get("output"), list):
-            texts=[]
-            for blk in data["output"]:
-                cont = blk.get("content")
-                if isinstance(cont, list):
-                    for c in cont:
-                        if c.get("type") in ("output_text","text") and c.get("text"):
-                            texts.append(c["text"])
-                elif isinstance(cont, str):
-                    texts.append(cont)
-            out = "\n".join(texts).strip()
-    stats["chars_out"] += len(out)
-    return out
-
-def call_model(model, system, user_blocks, temp=0.2, max_tok=3000):
-    payload = {"model": model, "input": [{"role":"system", "content": system},{"role":"user","content": user_blocks}],
-               "temperature": temp, "max_output_tokens": max_tok}
-    t0=time.time()
-    out = responses_api(payload)
-    tlog({"t":"model_call","model":model,"dur_s":round(time.time()-t0,2),"chars_out":len(out)})
     return out
 
 def json_safely(text):
