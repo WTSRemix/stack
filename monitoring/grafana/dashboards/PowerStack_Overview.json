@@ -1,0 +1,22 @@
+{
+  "id": null,
+  "title": "Power Stack Overview",
+  "timezone": "browser",
+  "schemaVersion": 36,
+  "version": 1,
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Active Incidents (sample)",
+      "gridPos": {"h":4,"w":8,"x":0,"y":0},
+      "targets": [],
+      "options": {"reduceOptions":{"values":false,"calcs":["last"],"fields":""}}
+    },
+    {
+      "type": "text",
+      "title": "Runbook Quick Links",
+      "gridPos": {"h":8,"w":24,"x":0,"y":4},
+      "options": {"content": "War Room Sheet → runbooks/War_Room_Sheet_printable.md\nBlack Swan → runbooks/Black_Swan_Playbook.md"}
+    }
+  ]
+}
