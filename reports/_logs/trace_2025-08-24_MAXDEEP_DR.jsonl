@@ -1,0 +1,24 @@
+{
+  "ts": "2025-08-24T01:40:01.972202Z",
+  "models": {
+    "primary": "o3-deep-research-2025-06-26",
+    "fallback": "o4-mini-deep-research-2025-06-26",
+    "chat_fallback": "gpt-4.1-mini",
+    "openrouter": "openrouter/auto"
+  },
+  "qc_metrics": {
+    "fact_verification": 0.2777777777777778,
+    "source_reliability": 0.6194444444444445,
+    "model_consensus": 0.5,
+    "logical_coherence": 1.0,
+    "completeness": 1.0,
+    "temporal_validity": 1.0,
+    "cross_reference": 0.5833333333333334,
+    "methodological_transparency": 0.6,
+    "statistical_significance": 0.8,
+    "expert_validation": 0.5,
+    "replication_potential": 1.0,
+    "bias_disclosure": 0.6,
+    "longitudinal_stability": 0.7
+  }
+}
