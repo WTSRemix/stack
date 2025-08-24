@@ -2,25 +2,25 @@
 Date: 2025-08-24
 
 ## 30-Second Snapshot
-- (local fallback content — refine soon)
+- (fallback: quotas/billing prevented fresh research)
 
 ## What Changed (Last 24h)
-- (local fallback)
+- (fallback)
 
 ## Chokepoints to Watch
-- (local fallback)
+- (fallback)
 
 ## Cascades & Second-Order Effects
-- (local fallback)
+- (fallback)
 
 ## Shadow Systems
-- (local fallback)
+- (fallback)
 
 ## Forward Risks (48–72h)
-- (local fallback)
+- (fallback)
 
 ## Signals to Track
-- (local fallback)
+- (fallback)
 
 ## Sources & Links
-- (local fallback)
+- (unavailable due to upstream quotas)
