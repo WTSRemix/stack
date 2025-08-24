@@ -2,7 +2,7 @@
 POWER STACK EXECUTIVE BRIEF (ASCII) — DATE: 2025-08-24
 ===========================================================
 SNAPSHOT
-- (fallback: quotas/billing prevented fresh research)
+- (snapshot unavailable; see daily)
 
 WHAT CHANGED 24H
 - See daily for details.
